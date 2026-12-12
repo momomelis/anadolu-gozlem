@@ -1,0 +1,1082 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Anatolia Watch — Real-Time Crisis, Security Incident, and Seismic Monitoring API for Turkey
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: dashboard
+    description: Dashboard summary and analytics
+  - name: events
+    description: Real-time earthquakes and security incidents
+  - name: provinces
+    description: All 81 Turkish provinces categorized by region and risk
+  - name: neighborhoods
+    description: Local area and neighborhood search and map click inspection
+  - name: fault-lines
+    description: Turkey tectonic fault lines and seismic heatmap data
+  - name: alerts
+    description: Real-time alerts and citizen alert subscriptions
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get national monitoring summary
+      responses:
+        "200":
+          description: Dashboard summary metrics and latest activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      tags: [dashboard]
+      summary: Get analytical breakdowns and trends
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Analytical trends, regional stats, and distributions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsOverview"
+
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: List earthquakes and security incidents
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [all, earthquake, attack]
+        - name: subType
+          in: query
+          schema:
+            type: string
+        - name: provinceCode
+          in: query
+          schema:
+            type: integer
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [critical, high, moderate, low]
+        - name: minMagnitude
+          in: query
+          schema:
+            type: number
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: days
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Filtered list of monitoring events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventListResponse"
+    post:
+      operationId: createEvent
+      tags: [events]
+      summary: Report a new security incident or seismic event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "201":
+          description: Created event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitoringEvent"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /events/sync-live:
+    post:
+      operationId: syncLiveEarthquakes
+      tags: [events]
+      summary: Sync real-time earthquakes from live public seismic feeds for Turkey
+      responses:
+        "200":
+          description: Sync summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncLiveResponse"
+
+  /events/{id}:
+    get:
+      operationId: getEvent
+      tags: [events]
+      summary: Get single monitoring event details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Event details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitoringEvent"
+        "404":
+          description: Event not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /provinces:
+    get:
+      operationId: listProvinces
+      tags: [provinces]
+      summary: List all 81 Turkish provinces with risk categories and live event counts
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: seismicZone
+          in: query
+          schema:
+            type: integer
+        - name: riskLevel
+          in: query
+          schema:
+            type: string
+            enum: [critical, high, moderate, low]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Categorized list of Turkish provinces
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProvinceSummary"
+
+  /provinces/{plateCode}:
+    get:
+      operationId: getProvince
+      tags: [provinces]
+      summary: Get detailed hazard profile, districts, and recent events for a province
+      parameters:
+        - name: plateCode
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Province detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProvinceDetail"
+        "404":
+          description: Province not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /neighborhoods/search:
+    get:
+      operationId: searchNeighborhoods
+      tags: [neighborhoods]
+      summary: Search neighborhoods by name, province, or clicked map coordinates
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: plateCode
+          in: query
+          schema:
+            type: integer
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+        - name: radiusKm
+          in: query
+          schema:
+            type: number
+            default: 75
+      responses:
+        "200":
+          description: Matching local areas, nearby events, and nearest fault line
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodSearchResponse"
+
+  /fault-lines:
+    get:
+      operationId: listFaultLines
+      tags: [fault-lines]
+      summary: List Turkey's major tectonic fault lines with coordinates and activity
+      responses:
+        "200":
+          description: Fault lines list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FaultLine"
+
+  /heatmap:
+    get:
+      operationId: getSeismicHeatmap
+      tags: [fault-lines]
+      summary: Get real-time heatmap intensity points across Turkey
+      parameters:
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [seismic, attacks, combined]
+            default: combined
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Heatmap points
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatmapResponse"
+
+  /alerts:
+    get:
+      operationId: listActiveAlerts
+      tags: [alerts]
+      summary: List active real-time alerts across Turkey
+      parameters:
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [critical, high, moderate, low]
+        - name: plateCode
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Active alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertItem"
+
+  /alerts/subscriptions:
+    get:
+      operationId: listAlertSubscriptions
+      tags: [alerts]
+      summary: List saved neighborhood and province alert subscriptions
+      responses:
+        "200":
+          description: Saved alert subscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertSubscription"
+    post:
+      operationId: createAlertSubscription
+      tags: [alerts]
+      summary: Subscribe to real-time alerts for a city or neighborhood
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertSubscriptionInput"
+      responses:
+        "201":
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertSubscription"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /alerts/subscriptions/{id}:
+    delete:
+      operationId: deleteAlertSubscription
+      tags: [alerts]
+      summary: Remove an alert subscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+        "404":
+          description: Subscription not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    DeleteResponse:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        id:
+          type: integer
+      required:
+        - deleted
+        - id
+
+    MonitoringEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        externalId:
+          type: ["string", "null"]
+        category:
+          type: string
+          enum: [earthquake, attack]
+        subType:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        provinceCode:
+          type: integer
+        provinceName:
+          type: string
+        region:
+          type: string
+        district:
+          type: ["string", "null"]
+        neighborhood:
+          type: ["string", "null"]
+        latitude:
+          type: number
+        longitude:
+          type: number
+        magnitude:
+          type: ["number", "null"]
+        depthKm:
+          type: ["number", "null"]
+        severity:
+          type: string
+          enum: [critical, high, moderate, low]
+        fatalities:
+          type: integer
+        actors:
+          type: ["string", "null"]
+        source:
+          type: string
+        verified:
+          type: boolean
+        faultLineId:
+          type: ["string", "null"]
+        occurredAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - externalId
+        - category
+        - subType
+        - title
+        - description
+        - provinceCode
+        - provinceName
+        - region
+        - district
+        - neighborhood
+        - latitude
+        - longitude
+        - magnitude
+        - depthKm
+        - severity
+        - fatalities
+        - actors
+        - source
+        - verified
+        - faultLineId
+        - occurredAt
+
+    EventInput:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [earthquake, attack]
+        subType:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 3
+        description:
+          type: string
+          minLength: 5
+        provinceCode:
+          type: integer
+          minimum: 1
+          maximum: 81
+        district:
+          type: string
+        neighborhood:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        magnitude:
+          type: ["number", "null"]
+        depthKm:
+          type: ["number", "null"]
+        severity:
+          type: string
+          enum: [critical, high, moderate, low]
+        fatalities:
+          type: integer
+          minimum: 0
+        actors:
+          type: string
+        source:
+          type: string
+      required:
+        - category
+        - subType
+        - title
+        - description
+        - provinceCode
+        - severity
+
+    EventListResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringEvent"
+        total:
+          type: integer
+        lastSyncedAt:
+          type: string
+          format: date-time
+      required:
+        - events
+        - total
+        - lastSyncedAt
+
+    SyncLiveResponse:
+      type: object
+      properties:
+        syncedCount:
+          type: integer
+        totalEarthquakes:
+          type: integer
+        source:
+          type: string
+        syncedAt:
+          type: string
+          format: date-time
+      required:
+        - syncedCount
+        - totalEarthquakes
+        - source
+        - syncedAt
+
+    ProvinceSummary:
+      type: object
+      properties:
+        plateCode:
+          type: integer
+        name:
+          type: string
+        region:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        population:
+          type: integer
+        seismicZone:
+          type: integer
+        securityRisk:
+          type: string
+          enum: [critical, high, moderate, low]
+        overallRisk:
+          type: string
+          enum: [critical, high, moderate, low]
+        nearestFault:
+          type: string
+        earthquakeCount30d:
+          type: integer
+        attackCount30d:
+          type: integer
+        maxMagnitude30d:
+          type: ["number", "null"]
+        activeAlertCount:
+          type: integer
+      required:
+        - plateCode
+        - name
+        - region
+        - latitude
+        - longitude
+        - population
+        - seismicZone
+        - securityRisk
+        - overallRisk
+        - nearestFault
+        - earthquakeCount30d
+        - attackCount30d
+        - maxMagnitude30d
+        - activeAlertCount
+
+    NeighborhoodDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        district:
+          type: string
+        provinceCode:
+          type: integer
+        provinceName:
+          type: string
+        region:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        soilClass:
+          type: string
+        seismicRisk:
+          type: string
+          enum: [critical, high, moderate, low]
+        nearestFaultName:
+          type: string
+        distanceToFaultKm:
+          type: number
+        assemblyArea:
+          type: string
+        recentEventCount:
+          type: integer
+      required:
+        - id
+        - name
+        - district
+        - provinceCode
+        - provinceName
+        - region
+        - latitude
+        - longitude
+        - soilClass
+        - seismicRisk
+        - nearestFaultName
+        - distanceToFaultKm
+        - assemblyArea
+        - recentEventCount
+
+    ProvinceDetail:
+      type: object
+      properties:
+        province:
+          $ref: "#/components/schemas/ProvinceSummary"
+        neighborhoods:
+          type: array
+          items:
+            $ref: "#/components/schemas/NeighborhoodDetail"
+        recentEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringEvent"
+        activeAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertItem"
+        nearbyFaultLines:
+          type: array
+          items:
+            $ref: "#/components/schemas/FaultLine"
+      required:
+        - province
+        - neighborhoods
+        - recentEvents
+        - activeAlerts
+        - nearbyFaultLines
+
+    NeighborhoodSearchResponse:
+      type: object
+      properties:
+        neighborhoods:
+          type: array
+          items:
+            $ref: "#/components/schemas/NeighborhoodDetail"
+        nearestProvince:
+          oneOf:
+            - $ref: "#/components/schemas/ProvinceSummary"
+            - type: "null"
+        nearbyEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringEvent"
+        nearestFaultLine:
+          oneOf:
+            - $ref: "#/components/schemas/FaultLine"
+            - type: "null"
+        distanceToFaultKm:
+          type: ["number", "null"]
+        queryLat:
+          type: ["number", "null"]
+        queryLng:
+          type: ["number", "null"]
+      required:
+        - neighborhoods
+        - nearestProvince
+        - nearbyEvents
+        - nearestFaultLine
+        - distanceToFaultKm
+        - queryLat
+        - queryLng
+
+    FaultLine:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        turkishName:
+          type: string
+        faultType:
+          type: string
+        lengthKm:
+          type: integer
+        slipRateMmYr:
+          type: number
+        maxHistoricalMagnitude:
+          type: number
+        stressLevel:
+          type: string
+          enum: [critical, high, moderate, low]
+        description:
+          type: string
+        affectedProvinces:
+          type: array
+          items:
+            type: string
+        coordinates:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+        recentQuakeCount:
+          type: integer
+      required:
+        - id
+        - name
+        - turkishName
+        - faultType
+        - lengthKm
+        - slipRateMmYr
+        - maxHistoricalMagnitude
+        - stressLevel
+        - description
+        - affectedProvinces
+        - coordinates
+        - recentQuakeCount
+
+    HeatmapPoint:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        intensity:
+          type: number
+        category:
+          type: string
+          enum: [earthquake, attack, fault]
+        label:
+          type: string
+      required:
+        - lat
+        - lng
+        - intensity
+        - category
+        - label
+
+    HeatmapResponse:
+      type: object
+      properties:
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeatmapPoint"
+        maxIntensity:
+          type: number
+        generatedAt:
+          type: string
+          format: date-time
+      required:
+        - points
+        - maxIntensity
+        - generatedAt
+
+    AlertItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        eventId:
+          type: ["integer", "null"]
+        category:
+          type: string
+          enum: [earthquake, attack, fault_advisory]
+        severity:
+          type: string
+          enum: [critical, high, moderate, low]
+        title:
+          type: string
+        message:
+          type: string
+        provinceCode:
+          type: integer
+        provinceName:
+          type: string
+        district:
+          type: ["string", "null"]
+        latitude:
+          type: number
+        longitude:
+          type: number
+        magnitude:
+          type: ["number", "null"]
+        issuedAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+      required:
+        - id
+        - eventId
+        - category
+        - severity
+        - title
+        - message
+        - provinceCode
+        - provinceName
+        - district
+        - latitude
+        - longitude
+        - magnitude
+        - issuedAt
+        - active
+
+    AlertSubscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        contact:
+          type: string
+        provinceCode:
+          type: integer
+        provinceName:
+          type: string
+        district:
+          type: ["string", "null"]
+        neighborhood:
+          type: ["string", "null"]
+        minMagnitude:
+          type: number
+        includeAttacks:
+          type: boolean
+        includeEarthquakes:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - label
+        - contact
+        - provinceCode
+        - provinceName
+        - district
+        - neighborhood
+        - minMagnitude
+        - includeAttacks
+        - includeEarthquakes
+        - createdAt
+
+    AlertSubscriptionInput:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+        contact:
+          type: string
+          minLength: 3
+        provinceCode:
+          type: integer
+          minimum: 1
+          maximum: 81
+        district:
+          type: string
+        neighborhood:
+          type: string
+        minMagnitude:
+          type: number
+          minimum: 1
+          maximum: 9
+        includeAttacks:
+          type: boolean
+        includeEarthquakes:
+          type: boolean
+      required:
+        - label
+        - contact
+        - provinceCode
+        - minMagnitude
+        - includeAttacks
+        - includeEarthquakes
+
+    RegionalStat:
+      type: object
+      properties:
+        region:
+          type: string
+        provinceCount:
+          type: integer
+        earthquakeCount:
+          type: integer
+        attackCount:
+          type: integer
+        highRiskProvinces:
+          type: integer
+        maxMagnitude:
+          type: ["number", "null"]
+      required:
+        - region
+        - provinceCount
+        - earthquakeCount
+        - attackCount
+        - highRiskProvinces
+        - maxMagnitude
+
+    DashboardSummary:
+      type: object
+      properties:
+        earthquakes24h:
+          type: integer
+        earthquakes30d:
+          type: integer
+        attacks30d:
+          type: integer
+        activeAlertsCount:
+          type: integer
+        criticalAlertsCount:
+          type: integer
+        highestMagnitude30d:
+          type: number
+        mostActiveProvince:
+          type: string
+        totalProvincesMonitored:
+          type: integer
+        lastSyncedAt:
+          type: string
+          format: date-time
+        latestEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringEvent"
+        regionalBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegionalStat"
+      required:
+        - earthquakes24h
+        - earthquakes30d
+        - attacks30d
+        - activeAlertsCount
+        - criticalAlertsCount
+        - highestMagnitude30d
+        - mostActiveProvince
+        - totalProvincesMonitored
+        - lastSyncedAt
+        - latestEvents
+        - regionalBreakdown
+
+    DailyTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        earthquakes:
+          type: integer
+        attacks:
+          type: integer
+        maxMagnitude:
+          type: number
+      required:
+        - date
+        - earthquakes
+        - attacks
+        - maxMagnitude
+
+    CategoryCount:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+      required:
+        - name
+        - count
+
+    AnalyticsOverview:
+      type: object
+      properties:
+        dailyTrends:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyTrendPoint"
+        attackSubTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCount"
+        magnitudeDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCount"
+        regionalBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegionalStat"
+        topProvinces:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProvinceSummary"
+      required:
+        - dailyTrends
+        - attackSubTypes
+        - magnitudeDistribution
+        - regionalBreakdown
+        - topProvinces
