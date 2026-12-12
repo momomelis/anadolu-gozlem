@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Activity, Bell, BarChart3, Map as MapIcon, MapPinned, Building2, Menu, X, Shield } from "lucide-react";
+import { Activity, Bell, BarChart3, Map as MapIcon, MapPinned, Building2, Menu, X, Shield, Info } from "lucide-react";
 import { useGetDashboardSummary } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
 import { ago } from "@/lib/aw";
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/events", label: "Olay Kayıtları", code: "OLY", icon: Activity },
   { href: "/alerts", label: "Uyarı Merkezi", code: "UYR", icon: Bell },
   { href: "/analytics", label: "Analiz ve İstihbarat", code: "ANL", icon: BarChart3 },
+  { href: "/about", label: "Platform ve Ekip", code: "HKK", icon: Info },
 ];
 
 function Mark() {

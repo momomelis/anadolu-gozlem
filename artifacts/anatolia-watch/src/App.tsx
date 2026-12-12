@@ -13,6 +13,7 @@ import Neighborhoods from '@/pages/neighborhoods';
 import Events from '@/pages/events';
 import Alerts from '@/pages/alerts';
 import Analytics from '@/pages/analytics';
+import About from '@/pages/about';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
@@ -30,6 +31,7 @@ function Router() {
           <Route path="/events" component={Events} />
           <Route path="/alerts" component={Alerts} />
           <Route path="/analytics" component={Analytics} />
+          <Route path="/about" component={About} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

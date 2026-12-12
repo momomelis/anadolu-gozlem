@@ -16,7 +16,7 @@ import {
   getListActiveAlertsQueryKey,
   type GetSeismicHeatmapMode,
 } from "@workspace/api-client-react";
-import { Crosshair, RefreshCw, Siren, Layers, MapPin, X } from "lucide-react";
+import { Crosshair, RefreshCw, Siren, Layers, MapPin, X, Info, ArrowRight } from "lucide-react";
 import { OpsMap } from "@/components/ops-map";
 import { EventRow } from "@/components/event-row";
 import { EventDetail } from "@/components/event-detail";
@@ -265,6 +265,23 @@ export default function Home() {
           )}
         </aside>
       </div>
+      <section className="border-t border-card-border bg-card px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <Info className="h-4 w-4 text-accent shrink-0 mt-0.5" />
+          <div className="text-[12px] leading-snug text-muted-foreground">
+            <strong className="text-foreground font-semibold">Anadolu Gözlem:</strong> 81 il, 9 aktif fay hattı ve 163 mahalle için canlı USGS/EMSC deprem akışı, ACLED güvenlik kayıtları ve zemin risk analizi.{" "}
+            <span className="text-foreground font-medium">Ar-Ge: Semih Tut</span> ·{" "}
+            <span className="text-foreground font-medium">Proje Yöneticisi ve Geliştirici: Melis Akalin</span>
+          </div>
+        </div>
+        <Link
+          href="/about"
+          data-testid="link-home-about"
+          className="inline-flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-wider text-primary hover:text-accent shrink-0"
+        >
+          Platform Rehberi ve Ekip <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </section>
       <EventDetail id={eventId} onClose={() => setEventId(null)} />
     </div>
   );
